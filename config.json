@@ -1,0 +1,56 @@
+{
+  "keywords": [
+    "scholarship",
+    "fellowship",
+    "internship",
+    "lfx",
+    "linux foundation",
+    "google summer of code",
+    "gsoc",
+    "seef",
+    "endowment",
+    "laptop",
+    "pmyls",
+    "prime minister",
+    "financial assistance",
+    "need-cum-merit",
+    "merit",
+    "stipend"
+  ],
+  "rss_feeds": [
+    {
+      "name": "Opportunities Corners (Tech & Scholarships)",
+      "url": "https://opportunitiescorners.com"
+    },
+    {
+      "name": "Google Open Source Blog (GSoC)",
+      "url": "https://googleblog.com"
+    },
+    {
+      "name": "Linux Foundation (LFX Mentorship)",
+      "url": "https://linuxfoundation.org"
+    }
+  ],
+  "web_pages": [
+    {
+      "name": "NED Student Affairs (CSA)",
+      "url": "https://www.neduet.edu.pk/students_affairs",
+      "base_url": "https://www.neduet.edu.pk"
+    },
+    {
+      "name": "NED Scholarships Portal",
+      "url": "https://www.neduet.edu.pk/scholarships-NED",
+      "base_url": "https://www.neduet.edu.pk"
+    },
+    {
+      "name": "SEEF Sindh Scholarship",
+      "url": "https://seef.sindh.gov.pk/",
+      "base_url": "https://seef.sindh.gov.pk"
+    },
+    {
+      "name": "PM Youth Laptop Scheme",
+      "url": "https://pmyp.gov.pk",
+      "base_url": "https://pmyp.gov.pk"
+    }
+  ]
+}

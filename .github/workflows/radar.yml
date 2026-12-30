@@ -1,0 +1,37 @@
+name: 🎓 WhatsApp Scholarship Radar
+
+on:
+  schedule:
+    - cron: '0 4 * * *'  # Din mein 1 baar: Rozana Subah 9:00 AM PKT (04:00 UTC)
+  workflow_dispatch:     # Manual test button jab aap khud chalana chahein
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Scholarship Radar
+        env:
+          META_PHONE_ID: ${{ secrets.META_PHONE_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          WHATSAPP_RECIPIENTS: ${{ secrets.WHATSAPP_RECIPIENTS }}
+        run: python main.py
+
+      - name: Save seen links history
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add seen_links.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update seen opportunities" && git push)
