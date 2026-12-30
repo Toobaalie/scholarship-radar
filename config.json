@@ -3,49 +3,85 @@
     "scholarship",
     "fellowship",
     "internship",
+    "intern",
+    "junior",
+    "entry level",
+    "graduate",
+    "trainee",
+    "python",
+    "developer",
+    "software engineer",
+    "frontend",
+    "backend",
+    "full stack",
+    "ai",
+    "machine learning",
     "lfx",
     "linux foundation",
     "google summer of code",
     "gsoc",
+    "outreachy",
+    "mlh",
+    "summer of bitcoin",
     "seef",
     "endowment",
     "laptop",
     "pmyls",
     "prime minister",
     "financial assistance",
-    "need-cum-merit",
-    "merit",
-    "stipend"
+    "need-cum-merit"
+  ],
+  "exclude_keywords": [
+    "south africa",
+    "south african",
+    "western cape",
+    "kempton park",
+    "johannesburg",
+    "us citizens only",
+    "u.s. citizens only",
+    "security clearance"
   ],
   "rss_feeds": [
     {
-      "name": "Opportunities Corners (Tech & Scholarships)",
+      "name": "Opportunities Corners",
       "url": "https://opportunitiescorners.com"
     },
     {
-      "name": "Google Open Source Blog (GSoC)",
+      "name": "Youth Opportunities Hub",
+      "url": "https://youthopportunitieshub.com"
+    },
+    {
+      "name": "Google Open Source (GSoC)",
       "url": "https://googleblog.com"
     },
     {
-      "name": "Linux Foundation (LFX Mentorship)",
+      "name": "Linux Foundation (LFX)",
       "url": "https://linuxfoundation.org"
+    },
+    {
+      "name": "We Work Remotely (Dev)",
+      "url": "https://weworkremotely.com"
+    },
+    {
+      "name": "Remotive (Software Dev)",
+      "url": "https://remotive.com"
     }
   ],
   "web_pages": [
     {
       "name": "NED Student Affairs (CSA)",
-      "url": "https://www.neduet.edu.pk/students_affairs",
-      "base_url": "https://www.neduet.edu.pk"
+      "url": "https://neduet.edu.pk",
+      "base_url": "https://neduet.edu.pk"
     },
     {
       "name": "NED Scholarships Portal",
-      "url": "https://www.neduet.edu.pk/scholarships-NED",
-      "base_url": "https://www.neduet.edu.pk"
+      "url": "https://neduet.edu.pk",
+      "base_url": "https://neduet.edu.pk"
     },
     {
       "name": "SEEF Sindh Scholarship",
-      "url": "https://seef.sindh.gov.pk/",
-      "base_url": "https://seef.sindh.gov.pk"
+      "url": "https://sindh.gov.pk",
+      "base_url": "https://sindh.gov.pk"
     },
     {
       "name": "PM Youth Laptop Scheme",

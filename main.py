@@ -16,7 +16,7 @@ CONFIG_PATH = ROOT / "config.json"
 SEEN_LINKS_PATH = ROOT / "seen_links.json"
 WHATSAPP_API_URL = "https://graph.facebook.com/v21.0/{phone_id}/messages"
 REQUEST_TIMEOUT = 20
-MAX_ALERTS_PER_RUN = 3
+MAX_ALERTS_PER_RUN = 5
 USER_AGENT = (
     "Mozilla/5.0 (compatible; ScholarshipRadar/1.0; "
     "+https://github.com/)"
@@ -43,12 +43,19 @@ def load_config() -> dict[str, Any]:
         raise ValueError("config.json must contain a JSON object")
 
     keywords = config.get("keywords")
+    exclude_keywords = config.get("exclude_keywords", [])
     rss_feeds = config.get("rss_feeds")
     web_pages = config.get("web_pages")
     if not isinstance(keywords, list) or not all(
         isinstance(keyword, str) and keyword.strip() for keyword in keywords
     ):
         raise ValueError("config.json keywords must be a list of non-empty strings")
+    if not isinstance(exclude_keywords, list) or not all(
+        isinstance(keyword, str) and keyword.strip() for keyword in exclude_keywords
+    ):
+        raise ValueError(
+            "config.json exclude_keywords must be a list of non-empty strings"
+        )
     for key, sources in (("rss_feeds", rss_feeds), ("web_pages", web_pages)):
         if not isinstance(sources, list):
             raise ValueError(f"config.json {key} must be a list")
@@ -133,14 +140,19 @@ def find_new_matches(
         items.extend(scrape_web_page(page))
 
     keywords = [keyword.casefold() for keyword in config["keywords"]]
+    exclude_keywords = [
+        keyword.casefold() for keyword in config.get("exclude_keywords", [])
+    ]
     matches = []
     discovered_links = set()
     for item in items:
         link = item["link"]
+        title = item["title"].casefold()
         if (
             link not in seen_links
             and link not in discovered_links
-            and any(keyword in item["title"].casefold() for keyword in keywords)
+            and any(keyword in title for keyword in keywords)
+            and not any(keyword in title for keyword in exclude_keywords)
         ):
             matches.append(item)
             discovered_links.add(link)

@@ -7,8 +7,9 @@ Scholarship Radar checks scholarship and opportunity sources on a schedule, filt
 - Reads up to the latest 15 entries from each configured RSS feed.
 - Scrapes links from configured webpages using a browser-style User-Agent.
 - Matches titles against case-insensitive keywords.
+- Excludes titles matching any configured `exclude_keywords`, case-insensitively.
 - Avoids repeat notifications by tracking matching URLs in `seen_links.json`.
-- Sends a maximum of three alerts per run to limit initial notification bursts.
+- Sends a maximum of five alerts per run to limit notification bursts.
 - Supports multiple WhatsApp recipients supplied as a comma-separated secret.
 
 ## Project layout
@@ -82,7 +83,8 @@ python main.py
 ## Operational notes
 
 - Only titles containing a configured keyword are considered.
-- A maximum of three matching links are sent per run. All matching links found in that run are recorded as seen, including links beyond the send cap.
+- A maximum of five matching links are sent per run. All matching links found in that run are recorded as seen, including links beyond the send cap.
+- `exclude_keywords` suppresses a title if it contains any configured exclusion, regardless of letter case.
 - Requests use a 20-second timeout. Retrieval or API errors are logged and cause the run to fail.
 - Scheduled workflows use UTC and can start later than their scheduled time during periods of high GitHub Actions load.
 - Make sure you are permitted to scrape each source, and check its terms of service and rate limits before adding it.
