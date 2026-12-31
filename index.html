@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Manage your Scholarship Radar sources, keywords, schedule, and run history.">
+    <title>Scholarship Radar · Admin</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse at 12% 0%, rgba(14, 165, 233, .12), transparent 34rem),
+          #0f172a;
+        color: #e2e8f0;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      button, input, select { font: inherit; }
+      button:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 2px solid #38bdf8;
+        outline-offset: 2px;
+      }
+      .glass { background: rgba(15, 23, 42, .78); border: 1px solid rgba(148, 163, 184, .14); backdrop-filter: blur(14px); }
+      .field {
+        width: 100%; min-height: 2.75rem; border: 1px solid #334155; border-radius: .75rem;
+        background: #0b1222; color: #e2e8f0; padding: .65rem .85rem;
+      }
+      .field::placeholder { color: #64748b; }
+      .field:disabled { opacity: .48; cursor: not-allowed; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        min-height: 2.65rem; border: 1px solid #334155; border-radius: .75rem;
+        background: #1e293b; color: #e2e8f0; padding: .6rem 1rem; font-weight: 650;
+        transition: background .15s ease, transform .15s ease, border-color .15s ease;
+      }
+      .btn:hover:not(:disabled) { background: #334155; transform: translateY(-1px); }
+      .btn:disabled { opacity: .48; cursor: not-allowed; }
+      .btn-primary { background: #0284c7; border-color: #0ea5e9; color: white; }
+      .btn-primary:hover:not(:disabled) { background: #0369a1; }
+      .btn-danger { color: #fda4af; border-color: rgba(244, 63, 94, .25); background: rgba(136, 19, 55, .16); }
+      .btn-danger:hover:not(:disabled) { background: rgba(136, 19, 55, .35); }
+      .card { border-radius: 1.1rem; }
+      .label { display: block; margin-bottom: .45rem; color: #94a3b8; font-size: .82rem; font-weight: 600; }
+      .muted { color: #94a3b8; }
+      .chip { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid #334155; border-radius: 9999px; background: #172338; padding: .4rem .65rem .4rem .85rem; color: #cbd5e1; font-size: .85rem; }
+      .chip button { color: #94a3b8; line-height: 1; font-size: 1.15rem; }
+      .chip button:hover { color: #fda4af; }
+      .source-row { overflow-wrap: anywhere; }
+      .toast { animation: toast-in .18s ease-out; }
+      @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+      @media (max-width: 640px) {
+        .safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+        .mobile-full { width: 100%; }
+      }
+    </style>
+  </head>
+  <body class="antialiased">
+    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 safe-bottom">
+      <header class="mb-7 flex flex-col gap-5 sm:mb-9 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-400 bg-opacity-10 text-2xl" aria-hidden="true">🎓</div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-sky-400">Scholarship Radar</p>
+            <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Admin dashboard</h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-sm">
+          <span id="connectionDot" class="h-2.5 w-2.5 rounded-full bg-slate-600"></span>
+          <span id="connectionLabel" class="muted">Not connected</span>
+          <span class="mx-1 text-slate-700">·</span>
+          <span class="text-slate-500">Toobaalie/scholarship-radar</span>
+        </div>
+      </header>
+
+      <section class="glass card mb-6 p-4 sm:p-5" aria-labelledby="authHeading">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="authHeading" class="font-semibold text-white">GitHub connection</h2>
+            <p class="mt-1 text-sm muted">Token stays in this browser and is sent only to api.github.com.</p>
+          </div>
+          <button id="disconnectButton" type="button" class="btn text-sm" disabled>Forget token</button>
+        </div>
+        <form id="connectForm" class="flex flex-col gap-2 sm:flex-row">
+          <label class="sr-only" for="tokenInput">Fine-grained GitHub personal access token</label>
+          <input id="tokenInput" class="field min-w-0 flex-1" type="password" autocomplete="current-password" placeholder="GitHub fine-grained personal access token" spellcheck="false">
+          <button id="connectButton" class="btn btn-primary mobile-full sm:w-auto" type="submit">Connect repo</button>
+        </form>
+        <p class="mt-3 text-xs leading-relaxed text-slate-500">Use a fine-grained token limited to this repository. Grant Contents read/write and Actions read/write so the dashboard can edit config/workflow files and dispatch runs. Do not use this on a shared or untrusted device.</p>
+      </section>
+
+      <div id="dashboard" class="space-y-6 opacity-50" aria-live="polite">
+        <section class="grid gap-6 lg:grid-cols-3">
+          <article class="glass card p-5 sm:p-6 lg:col-span-2" aria-labelledby="scheduleHeading">
+            <div class="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <p class="mb-1 text-xs font-bold uppercase tracking-widest text-sky-400">Automation</p>
+                <h2 id="scheduleHeading" class="text-lg font-semibold text-white">Schedule &amp; manual run</h2>
+                <p class="mt-1 text-sm muted">Schedule choices are shown in Pakistan Standard Time (UTC+5).</p>
+              </div>
+              <span class="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-400">main</span>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div>
+                <label class="label" for="scheduleSelect">Daily check time</label>
+                <select id="scheduleSelect" class="field requires-connection" disabled>
+                  <option value="0 4 * * *">9:00 AM PKT</option>
+                  <option value="0 9 * * *">2:00 PM PKT</option>
+                  <option value="0 15 * * *">8:00 PM PKT</option>
+                  <option value="0 */12 * * *">Every 12 hours</option>
+                </select>
+              </div>
+              <button id="saveScheduleButton" class="btn requires-connection" type="button" disabled>Save schedule</button>
+            </div>
+            <div class="mt-5 flex flex-col gap-3 border-t border-slate-800 pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="font-medium text-slate-200">Check sources and send alerts now</p>
+                <p class="mt-1 text-sm muted">Queues the GitHub Actions workflow on <code class="text-sky-300">main</code>.</p>
+              </div>
+              <button id="runButton" class="btn btn-primary requires-connection mobile-full sm:w-auto" type="button" disabled>▶ <span>Run Radar Now</span></button>
+            </div>
+          </article>
+          <article class="glass card flex flex-col justify-between p-5 sm:p-6" aria-labelledby="historyHeading">
+            <div>
+              <p class="mb-1 text-xs font-bold uppercase tracking-widest text-violet-300">Deduplication</p>
+              <h2 id="historyHeading" class="text-lg font-semibold text-white">Tracked URLs</h2>
+              <p class="mt-5 flex items-baseline gap-2">
+                <span id="seenCount" class="text-4xl font-bold tracking-tight text-white">—</span>
+                <span class="text-sm muted">in history</span>
+              </p>
+              <p class="mt-2 text-sm muted">Previously alerted links are not sent again.</p>
+            </div>
+            <button id="clearHistoryButton" class="btn btn-danger requires-connection mt-6 w-full" type="button" disabled>Clear history</button>
+          </article>
+        </section>
+
+        <section class="glass card p-5 sm:p-6" aria-labelledby="keywordsHeading">
+          <div class="mb-5">
+            <p class="mb-1 text-xs font-bold uppercase tracking-widest text-amber-300">Matching rules</p>
+            <h2 id="keywordsHeading" class="text-lg font-semibold text-white">Keywords</h2>
+            <p class="mt-1 text-sm muted">Titles match if they contain any include keyword and none of the exclude keywords.</p>
+          </div>
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 class="mb-3 text-sm font-semibold text-slate-200">Include keywords</h3>
+              <div id="includeKeywords" class="mb-4 flex min-h-8 flex-wrap gap-2"></div>
+              <form id="addKeywordForm" class="flex gap-2">
+                <label class="sr-only" for="keywordInput">New include keyword</label>
+                <input id="keywordInput" class="field requires-connection min-w-0 flex-1" placeholder="Add an include keyword" maxlength="100" disabled>
+                <button class="btn requires-connection mobile-full sm:w-auto" type="submit" disabled>Add</button>
+              </form>
+            </div>
+            <div>
+              <h3 class="mb-3 text-sm font-semibold text-slate-200">Exclude keywords</h3>
+              <div id="excludeKeywords" class="mb-4 flex min-h-8 flex-wrap gap-2"></div>
+              <form id="addExcludeForm" class="flex gap-2">
+                <label class="sr-only" for="excludeInput">New exclude keyword</label>
+                <input id="excludeInput" class="field requires-connection min-w-0 flex-1" placeholder="Add an exclude keyword" maxlength="100" disabled>
+                <button class="btn requires-connection mobile-full sm:w-auto" type="submit" disabled>Add</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid gap-6 lg:grid-cols-2">
+          <article class="glass card p-5 sm:p-6" aria-labelledby="webHeading">
+            <div class="mb-5">
+              <p class="mb-1 text-xs font-bold uppercase tracking-widest text-emerald-300">Sources</p>
+              <h2 id="webHeading" class="text-lg font-semibold text-white">Web pages</h2>
+            </div>
+            <div id="webPagesList" class="mb-5 space-y-2"></div>
+            <form id="addWebForm" class="space-y-3 border-t border-slate-800 pt-5">
+              <h3 class="text-sm font-semibold text-slate-200">Add a web page</h3>
+              <label class="sr-only" for="webName">Web page name</label>
+              <input id="webName" class="field requires-connection" placeholder="Source name" maxlength="120" required disabled>
+              <label class="sr-only" for="webUrl">Web page URL</label>
+              <input id="webUrl" class="field requires-connection" type="url" placeholder="https://example.org/opportunities" required disabled>
+              <label class="sr-only" for="webBaseUrl">Base URL</label>
+              <input id="webBaseUrl" class="field requires-connection" type="url" placeholder="Base URL (optional, defaults to page URL)" disabled>
+              <button class="btn requires-connection w-full" type="submit" disabled>Add web page</button>
+            </form>
+          </article>
+
+          <article class="glass card p-5 sm:p-6" aria-labelledby="rssHeading">
+            <div class="mb-5">
+              <p class="mb-1 text-xs font-bold uppercase tracking-widest text-cyan-300">Sources</p>
+              <h2 id="rssHeading" class="text-lg font-semibold text-white">RSS feeds</h2>
+            </div>
+            <div id="rssFeedsList" class="mb-5 space-y-2"></div>
+            <form id="addRssForm" class="space-y-3 border-t border-slate-800 pt-5">
+              <h3 class="text-sm font-semibold text-slate-200">Add an RSS feed</h3>
+              <label class="sr-only" for="rssName">RSS feed name</label>
+              <input id="rssName" class="field requires-connection" placeholder="Feed name" maxlength="120" required disabled>
+              <label class="sr-only" for="rssUrl">RSS feed URL</label>
+              <input id="rssUrl" class="field requires-connection" type="url" placeholder="https://example.org/feed.xml" required disabled>
+              <button class="btn requires-connection w-full" type="submit" disabled>Add RSS feed</button>
+            </form>
+          </article>
+        </section>
+
+        <section class="flex flex-col gap-4 border-t border-slate-800 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p id="dirtyLabel" class="text-sm muted">Connect to load repository settings.</p>
+            <p class="mt-1 text-xs text-slate-500">Configuration changes are committed directly to the repository's main branch.</p>
+          </div>
+          <button id="saveConfigButton" class="btn btn-primary requires-connection mobile-full sm:min-w-56" type="button" disabled>Save Changes to GitHub</button>
+        </section>
+      </div>
+      <footer class="mt-7 text-center text-xs text-slate-600">Scholarship Radar · Settings are stored in your GitHub repository.</footer>
+    </div>
+
+    <div id="toastRegion" class="fixed bottom-4 left-4 right-4 z-50 flex flex-col items-center gap-2 sm:left-auto sm:right-6 sm:w-96" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+      "use strict";
+      const OWNER = "Toobaalie";
+      const REPO = "scholarship-radar";
+      const BRANCH = "main";
+      const API_ROOT = `https://api.github.com/repos/${OWNER}/${REPO}`;
+      const CONFIG_PATH = "config.json";
+      const SEEN_PATH = "seen_links.json";
+      const WORKFLOW_PATH = ".github/workflows/radar.yml";
+      const TOKEN_KEY = "scholarship-radar.github-token";
+
+      const state = {
+        token: "",
+        connected: false,
+        config: null,
+        configSha: "",
+        seenLinks: [],
+        seenSha: "",
+        workflowText: "",
+        workflowSha: "",
+        configDirty: false
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const tokenInput = $("tokenInput");
+
+      function showToast(message, type = "success") {
+        const toast = document.createElement("div");
+        toast.className = `toast w-full rounded-xl border px-4 py-3 text-sm shadow-2xl ${
+          type === "error"
+            ? "border-rose-500 border-opacity-30 bg-rose-950 text-rose-100"
+            : "border-emerald-500 border-opacity-30 bg-emerald-950 text-emerald-100"
+        }`;
+        toast.setAttribute("role", type === "error" ? "alert" : "status");
+        toast.textContent = message;
+        $("toastRegion").append(toast);
+        window.setTimeout(() => toast.remove(), 5000);
+      }
+
+      function setBusy(button, busy, label) {
+        if (!button.dataset.defaultLabel) button.dataset.defaultLabel = button.textContent.trim();
+        button.disabled = busy;
+        button.textContent = busy ? label : button.dataset.defaultLabel;
+      }
+
+      function setConnected(connected) {
+        state.connected = connected;
+        $("dashboard").classList.toggle("opacity-50", !connected);
+        $("connectionDot").className = `h-2.5 w-2.5 rounded-full ${connected ? "bg-emerald-400" : "bg-slate-600"}`;
+        $("connectionLabel").textContent = connected ? `Connected to ${OWNER}/${REPO}` : "Not connected";
+        document.querySelectorAll(".requires-connection").forEach((element) => {
+          element.disabled = !connected;
+        });
+        $("disconnectButton").disabled = !state.token;
+      }
+
+      async function githubRequest(path, options = {}) {
+        const response = await fetch(`${API_ROOT}${path}`, {
+          ...options,
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${state.token}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...options.headers
+          }
+        });
+        if (!response.ok) {
+          const detail = await response.text();
+          throw new Error(`GitHub API ${response.status}: ${detail || response.statusText}`);
+        }
+        if (response.status === 204) return null;
+        return response.json();
+      }
+
+      function decodeContent(encoded) {
+        const binary = atob(encoded.replace(/\s/g, ""));
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        return new TextDecoder("utf-8").decode(bytes);
+      }
+
+      function encodeContent(value) {
+        const bytes = new TextEncoder().encode(value);
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+        }
+        return btoa(binary);
+      }
+
+      async function getFile(path) {
+        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+        const data = await githubRequest(`/contents/${encodedPath}?ref=${encodeURIComponent(BRANCH)}`);
+        if (!data.content || !data.sha) throw new Error(`GitHub did not return content for ${path}.`);
+        return { text: decodeContent(data.content), sha: data.sha };
+      }
+
+      async function putFile(path, text, sha, message) {
+        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+        return githubRequest(`/contents/${encodedPath}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            message,
+            content: encodeContent(text),
+            sha,
+            branch: BRANCH
+          })
+        });
+      }
+
+      async function connectRepository() {
+        const inputToken = tokenInput.value.trim();
+        if (!inputToken) {
+          showToast("Paste a GitHub fine-grained token first.", "error");
+          tokenInput.focus();
+          return;
+        }
+        state.token = inputToken;
+        setBusy($("connectButton"), true, "Connecting…");
+        $("dirtyLabel").textContent = "Loading repository files…";
+        try {
+          localStorage.setItem(TOKEN_KEY, state.token);
+          const [configFile, seenFile, workflowFile] = await Promise.all([
+            getFile(CONFIG_PATH),
+            getFile(SEEN_PATH),
+            getFile(WORKFLOW_PATH)
+          ]);
+          const config = JSON.parse(configFile.text);
+          const seenLinks = JSON.parse(seenFile.text);
+          if (!config || typeof config !== "object" || Array.isArray(config)) {
+            throw new Error("config.json must contain a JSON object.");
+          }
+          if (!Array.isArray(seenLinks) || !seenLinks.every((link) => typeof link === "string")) {
+            throw new Error("seen_links.json must contain an array of URLs.");
+          }
+          config.keywords = Array.isArray(config.keywords) ? config.keywords : [];
+          config.exclude_keywords = Array.isArray(config.exclude_keywords) ? config.exclude_keywords : [];
+          config.rss_feeds = Array.isArray(config.rss_feeds) ? config.rss_feeds : [];
+          config.web_pages = Array.isArray(config.web_pages) ? config.web_pages : [];
+
+          state.config = config;
+          state.configSha = configFile.sha;
+          state.seenLinks = seenLinks;
+          state.seenSha = seenFile.sha;
+          state.workflowText = workflowFile.text;
+          state.workflowSha = workflowFile.sha;
+          state.configDirty = false;
+          setConnected(true);
+          renderDashboard();
+          showToast("Connected and loaded repository settings.");
+        } catch (error) {
+          setConnected(false);
+          $("dirtyLabel").textContent = "Could not load repository files.";
+          showToast(error.message || "Unable to connect to GitHub.", "error");
+        } finally {
+          setBusy($("connectButton"), false);
+        }
+      }
+
+      function markConfigDirty() {
+        state.configDirty = true;
+        $("dirtyLabel").textContent = "Unsaved configuration changes.";
+        $("saveConfigButton").disabled = !state.connected;
+      }
+
+      function appendChip(container, text, onRemove) {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        const label = document.createElement("span");
+        label.textContent = text;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", `Remove ${text}`);
+        remove.addEventListener("click", onRemove);
+        chip.append(label, remove);
+        container.append(chip);
+      }
+
+      function appendSourceRow(container, source, index, collectionName) {
+        const row = document.createElement("div");
+        row.className = "source-row flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 bg-opacity-60 px-3 py-3";
+        const details = document.createElement("div");
+        details.className = "min-w-0";
+        const name = document.createElement("p");
+        name.className = "break-words text-sm font-semibold text-slate-200";
+        name.textContent = source.name || "(unnamed source)";
+        const url = document.createElement("p");
+        url.className = "mt-1 break-all text-xs text-slate-500";
+        url.textContent = source.url || "";
+        details.append(name, url);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn btn-danger flex-shrink-0 px-3 py-1 text-xs";
+        remove.textContent = "Delete";
+        remove.setAttribute("aria-label", `Delete ${source.name || "source"}`);
+        remove.addEventListener("click", () => {
+          state.config[collectionName].splice(index, 1);
+          markConfigDirty();
+          renderSources();
+        });
+        row.append(details, remove);
+        container.append(row);
+      }
+
+      function renderKeywords() {
+        const include = $("includeKeywords");
+        const exclude = $("excludeKeywords");
+        include.replaceChildren();
+        exclude.replaceChildren();
+        state.config.keywords.forEach((value, index) => appendChip(include, value, () => {
+          state.config.keywords.splice(index, 1);
+          markConfigDirty();
+          renderKeywords();
+        }));
+        state.config.exclude_keywords.forEach((value, index) => appendChip(exclude, value, () => {
+          state.config.exclude_keywords.splice(index, 1);
+          markConfigDirty();
+          renderKeywords();
+        }));
+      }
+
+      function renderSources() {
+        const web = $("webPagesList");
+        const rss = $("rssFeedsList");
+        web.replaceChildren();
+        rss.replaceChildren();
+        state.config.web_pages.forEach((item, index) => appendSourceRow(web, item, index, "web_pages"));
+        state.config.rss_feeds.forEach((item, index) => appendSourceRow(rss, item, index, "rss_feeds"));
+        if (!state.config.web_pages.length) web.textContent = "No web pages configured.";
+        if (!state.config.rss_feeds.length) rss.textContent = "No RSS feeds configured.";
+      }
+
+      function renderDashboard() {
+        renderKeywords();
+        renderSources();
+        $("seenCount").textContent = state.seenLinks.length.toLocaleString();
+        $("dirtyLabel").textContent = state.configDirty ? "Unsaved configuration changes." : "Configuration is up to date.";
+        $("saveConfigButton").disabled = !state.connected || !state.configDirty;
+        const cronMatch = state.workflowText.match(/^\s*-\s*cron:\s*['"]?([^'"\r\n]+?)['"]?\s*(?:#.*)?$/m);
+        if (cronMatch) {
+          const optionExists = Array.from($("scheduleSelect").options).some((option) => option.value === cronMatch[1].trim());
+          if (optionExists) $("scheduleSelect").value = cronMatch[1].trim();
+        }
+      }
+
+      async function saveConfig() {
+        if (!state.connected || !state.configDirty) return;
+        const button = $("saveConfigButton");
+        setBusy(button, true, "Saving…");
+        try {
+          const result = await putFile(
+            CONFIG_PATH,
+            `${JSON.stringify(state.config, null, 2)}\n`,
+            state.configSha,
+            "chore: update radar configuration"
+          );
+          state.configSha = result.content.sha;
+          state.configDirty = false;
+          renderDashboard();
+          showToast("Configuration committed to main.");
+        } catch (error) {
+          showToast(error.message || "Could not save config.json.", "error");
+        } finally {
+          setBusy(button, false);
+          $("saveConfigButton").disabled = !state.connected || !state.configDirty;
+        }
+      }
+
+      async function clearHistory() {
+        if (!state.connected) return;
+        if (!window.confirm(`Permanently clear ${state.seenLinks.length} tracked URLs from seen_links.json?`)) return;
+        const button = $("clearHistoryButton");
+        setBusy(button, true, "Clearing…");
+        try {
+          const result = await putFile(SEEN_PATH, "[]\n", state.seenSha, "chore: clear radar seen-link history");
+          state.seenLinks = [];
+          state.seenSha = result.content.sha;
+          renderDashboard();
+          showToast("Seen-link history cleared.");
+        } catch (error) {
+          showToast(error.message || "Could not clear history.", "error");
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function runWorkflow() {
+        const button = $("runButton");
+        setBusy(button, true, "Dispatching…");
+        try {
+          await githubRequest("/actions/workflows/radar.yml/dispatches", {
+            method: "POST",
+            body: JSON.stringify({ ref: BRANCH })
+          });
+          showToast("Radar run queued. Check the repository Actions tab for progress.");
+        } catch (error) {
+          showToast(error.message || "Could not start the workflow.", "error");
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function saveSchedule() {
+        const cron = $("scheduleSelect").value;
+        const button = $("saveScheduleButton");
+        const cronLine = /^(\s*-\s*cron:\s*)['"]?([^'"\r\n]+?)['"]?(\s*(?:#.*)?)$/m;
+        if (!cronLine.test(state.workflowText)) {
+          showToast("Could not find a schedule cron line in radar.yml.", "error");
+          return;
+        }
+        const currentCron = state.workflowText.match(cronLine)[2].trim();
+        if (currentCron === cron) {
+          showToast("That schedule is already configured.");
+          return;
+        }
+        const updatedWorkflow = state.workflowText.replace(cronLine, (_line, prefix) => `${prefix}'${cron}'`);
+        setBusy(button, true, "Saving…");
+        try {
+          const result = await putFile(
+            WORKFLOW_PATH,
+            updatedWorkflow,
+            state.workflowSha,
+            "chore: update radar schedule"
+          );
+          state.workflowText = updatedWorkflow;
+          state.workflowSha = result.content.sha;
+          showToast("Schedule committed to main.");
+        } catch (error) {
+          showToast(error.message || "Could not update the workflow schedule.", "error");
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      function addKeyword(formId, inputId, key) {
+        $(formId).addEventListener("submit", (event) => {
+          event.preventDefault();
+          const input = $(inputId);
+          const value = input.value.trim();
+          if (!value) return;
+          if (state.config[key].some((item) => item.toLocaleLowerCase() === value.toLocaleLowerCase())) {
+            showToast("That keyword is already in the list.", "error");
+            return;
+          }
+          state.config[key].push(value);
+          input.value = "";
+          markConfigDirty();
+          renderKeywords();
+        });
+      }
+
+      function validHttpUrl(value) {
+        try {
+          const url = new URL(value);
+          return url.protocol === "https:" || url.protocol === "http:";
+        } catch {
+          return false;
+        }
+      }
+
+      $("connectForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        connectRepository();
+      });
+      $("disconnectButton").addEventListener("click", () => {
+        localStorage.removeItem(TOKEN_KEY);
+        state.token = "";
+        state.config = null;
+        tokenInput.value = "";
+        $("dirtyLabel").textContent = "Connect to load repository settings.";
+        setConnected(false);
+        showToast("Token removed from this browser.");
+      });
+      $("saveConfigButton").addEventListener("click", saveConfig);
+      $("clearHistoryButton").addEventListener("click", clearHistory);
+      $("runButton").addEventListener("click", runWorkflow);
+      $("saveScheduleButton").addEventListener("click", saveSchedule);
+      addKeyword("addKeywordForm", "keywordInput", "keywords");
+      addKeyword("addExcludeForm", "excludeInput", "exclude_keywords");
+
+      $("addWebForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = $("webName").value.trim();
+        const url = $("webUrl").value.trim();
+        const baseUrl = $("webBaseUrl").value.trim();
+        if (!validHttpUrl(url) || (baseUrl && !validHttpUrl(baseUrl))) {
+          showToast("Enter valid HTTP or HTTPS URLs.", "error");
+          return;
+        }
+        state.config.web_pages.push({ name, url, base_url: baseUrl || url });
+        event.currentTarget.reset();
+        markConfigDirty();
+        renderSources();
+      });
+      $("addRssForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = $("rssName").value.trim();
+        const url = $("rssUrl").value.trim();
+        if (!validHttpUrl(url)) {
+          showToast("Enter a valid HTTP or HTTPS feed URL.", "error");
+          return;
+        }
+        state.config.rss_feeds.push({ name, url });
+        event.currentTarget.reset();
+        markConfigDirty();
+        renderSources();
+      });
+
+      try {
+        state.token = localStorage.getItem(TOKEN_KEY) || "";
+        tokenInput.value = state.token;
+      } catch {
+        showToast("Browser storage is unavailable; the token cannot be remembered.", "error");
+      }
+      setConnected(false);
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./service-worker.js").catch(() => {
+            showToast("Offline app support could not be enabled.", "error");
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

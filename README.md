@@ -21,9 +21,12 @@ Scholarship Radar checks scholarship and opportunity sources on a schedule, filt
 │   └── workflows/
 │       └── radar.yml
 ├── config.json
+├── index.html
+├── manifest.json
 ├── main.py
 ├── requirements.txt
-└── seen_links.json
+├── seen_links.json
+└── service-worker.js
 ```
 
 `config.json` defines keywords and the RSS/web sources. `main.py` retrieves and filters opportunities, calls the WhatsApp template API, and updates `seen_links.json`. The GitHub Actions workflow runs every 30 minutes and can also be started manually; it commits changes to the seen-link list.
@@ -61,13 +64,21 @@ Open the fork's **Settings → Secrets and variables → Actions** and add these
 
 Store phone numbers in the format expected by Meta, generally digits with the country code and no `+`, spaces, or punctuation. Never put access tokens or recipient numbers in `config.json` or commit them to the repository.
 
-### 4. Enable and run the workflow
+### 4. Enable the admin dashboard (optional)
 
-Ensure GitHub Actions is enabled for the repository. The **WhatsApp Scholarship Radar** workflow runs every 30 minutes. To run it immediately, open **Actions → WhatsApp Scholarship Radar → Run workflow**.
+The responsive admin dashboard in `index.html` manages sources, keywords, the workflow schedule, manual runs, and seen-link history through the GitHub REST API. To host it with GitHub Pages, open **Settings → Pages**, choose the `main` branch and `/ (root)` folder, then save. Visit the Pages URL over HTTPS and use **Add to Home screen** on Android to install the PWA.
+
+Connect using a fine-grained personal access token limited to this repository. Grant **Contents: read and write** and **Actions: read and write**. The dashboard stores the token in this browser's `localStorage` as requested; anyone with access to this browser profile can access it, so avoid shared devices and remove it with **Forget token** when finished. Do not commit the token or put it in `config.json`.
+
+The dashboard commits configuration and schedule updates directly to `main`. Manual runs are dispatched from the dashboard's schedule card.
+
+### 5. Enable and run the workflow
+
+Ensure GitHub Actions is enabled for the repository. The workflow runs according to its configured cron schedule. To run it immediately, open **Actions → WhatsApp Scholarship Radar → Run workflow** or use **Run Radar Now** in the admin dashboard.
 
 The workflow needs the repository's `GITHUB_TOKEN` to have write access to contents. The workflow declares `contents: write` and commits `seen_links.json` as `github-actions[bot]` when the file changes.
 
-### 5. Optional local run
+### 6. Optional local run
 
 Python 3.11 or newer is recommended. Install and run:
 
@@ -84,8 +95,8 @@ python main.py
 ## Operational notes
 
 - Only titles containing a configured keyword are considered.
-- A maximum of five matching links are sent per run. All matching links found in that run are recorded as seen, including links beyond the send cap.
+- A maximum of five matching links are attempted per run. A URL is recorded as seen only after the alert succeeds for every configured recipient; failed and over-cap links can be retried later.
 - `exclude_keywords` suppresses a title if it contains any configured exclusion, regardless of letter case.
 - HTTP requests use a 15-second timeout and keep TLS certificate verification enabled. Retrieval errors are logged and cause the run to fail. WhatsApp API errors are logged; failed links are not marked seen and can be retried.
-- Scheduled workflows use UTC and can start later than their scheduled time during periods of high GitHub Actions load.
+- Scheduled workflows use UTC (the dashboard presents its schedule choices in PKT) and can start later than scheduled during periods of high GitHub Actions load.
 - Make sure you are permitted to scrape each source, and check its terms of service and rate limits before adding it.
