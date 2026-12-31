@@ -128,12 +128,12 @@
           <article class="glass card flex flex-col justify-between p-5 sm:p-6" aria-labelledby="historyHeading">
             <div>
               <p class="mb-1 text-xs font-bold uppercase tracking-widest text-violet-300">Deduplication</p>
-              <h2 id="historyHeading" class="text-lg font-semibold text-white">Tracked URLs</h2>
+              <h2 id="historyHeading" class="text-lg font-semibold text-white">Tracked fingerprints</h2>
               <p class="mt-5 flex items-baseline gap-2">
                 <span id="seenCount" class="text-4xl font-bold tracking-tight text-white">—</span>
                 <span class="text-sm muted">in history</span>
               </p>
-              <p class="mt-2 text-sm muted">Previously alerted links are not sent again.</p>
+              <p class="mt-2 text-sm muted">Previously alerted items are not sent again.</p>
             </div>
             <button id="clearHistoryButton" class="btn btn-danger requires-connection mt-6 w-full" type="button" disabled>Clear history</button>
           </article>
@@ -487,7 +487,7 @@
 
       async function clearHistory() {
         if (!state.connected) return;
-        if (!window.confirm(`Permanently clear ${state.seenLinks.length} tracked URLs from seen_links.json?`)) return;
+        if (!window.confirm(`Permanently clear ${state.seenLinks.length} tracked fingerprints from seen_links.json?`)) return;
         const button = $("clearHistoryButton");
         setBusy(button, true, "Clearing…");
         try {

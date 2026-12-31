@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -15,9 +16,16 @@ ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 SEEN_LINKS_PATH = ROOT / "seen_links.json"
 WHATSAPP_API_URL = "https://graph.facebook.com/v21.0/{phone_id}/messages"
-MAX_ALERTS_PER_RUN = 5
 REQUEST_TIMEOUT = 15
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+DATE_PATTERN = re.compile(
+    r"\b(?:"
+    r"\d{1,2}[-/ ](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-/ ]\d{2,4}"
+    r"|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
+    r"|(?:19|20)\d{2}-\d{2}-\d{2}"
+    r")\b",
+    re.IGNORECASE,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -99,9 +107,69 @@ def read_rss_feed(feed: dict[str, str]) -> list[dict[str, str]]:
         title = str(entry.get("title", "")).strip()
         link = str(entry.get("link", "")).strip()
         if title and link:
-            items.append({"title": title, "link": link, "source": name})
+            items.append(
+                {
+                    "title": title,
+                    "link": link,
+                    "source": name,
+                    "issue_date": "",
+                }
+            )
     logger.info("Found %d recent entries in %s", len(items), name)
     return items
+
+
+def extract_issue_date(anchor: Any, row: Any) -> str:
+    cells = row.find_all("td", recursive=False)
+    if not cells:
+        return ""
+
+    table = row.find_parent("table")
+    if table is not None:
+        for row_index, header_row in enumerate(table.find_all("tr")):
+            has_header_cells = bool(header_row.find_all("th", recursive=False))
+            if (
+                not has_header_cells
+                and header_row.find_parent("thead") is None
+                and row_index != 0
+            ):
+                continue
+            headers = header_row.find_all(["th", "td"], recursive=False)
+            for index, header in enumerate(headers):
+                header_text = " ".join(header.get_text(" ", strip=True).casefold().split())
+                if (
+                    "issue date" in header_text
+                    or "date of issue" in header_text
+                    or header_text in {"date", "date issued"}
+                ):
+                    if index < len(cells):
+                        issue_date = cells[index].get_text(" ", strip=True)
+                        if issue_date:
+                            return issue_date
+
+    anchor_cell = anchor.find_parent("td")
+    if anchor_cell not in cells:
+        return ""
+    anchor_index = cells.index(anchor_cell)
+    adjacent_cells = []
+    if anchor_index + 1 < len(cells):
+        adjacent_cells.append(cells[anchor_index + 1])
+    if anchor_index > 0:
+        adjacent_cells.append(cells[anchor_index - 1])
+
+    for cell in adjacent_cells:
+        value = cell.get_text(" ", strip=True)
+        if DATE_PATTERN.search(value):
+            return value
+    return ""
+
+
+def make_fingerprint(item: dict[str, str]) -> str:
+    title = item["title"].strip().lower()
+    issue_date = item.get("issue_date", "").strip()
+    if issue_date:
+        return f"{title} | {issue_date.lower()}"
+    return f"{title} | {item['link']}"
 
 
 def scrape_web_page(page: dict[str, str]) -> list[dict[str, str]]:
@@ -122,7 +190,16 @@ def scrape_web_page(page: dict[str, str]) -> list[dict[str, str]]:
         title = anchor.get_text(" ", strip=True)
         link = urljoin(base_url, str(anchor["href"]).strip())
         if title and link:
-            items.append({"title": title, "link": link, "source": name})
+            row = anchor.find_parent("tr")
+            issue_date = extract_issue_date(anchor, row) if row is not None else ""
+            items.append(
+                {
+                    "title": title,
+                    "link": link,
+                    "source": name,
+                    "issue_date": issue_date,
+                }
+            )
     logger.info("Found %d links on %s", len(items), name)
     return items
 
@@ -157,18 +234,25 @@ def find_new_matches(
         keyword.casefold() for keyword in config.get("exclude_keywords", [])
     ]
     matches = []
-    discovered_links = set()
+    discovered_fingerprints = set()
     for item in items:
         link = item["link"]
-        title = item["title"].casefold()
+        title = item["title"].strip().casefold()
+        fingerprint = make_fingerprint(item)
+        item["fingerprint"] = fingerprint
+
+        if fingerprint in seen_links or fingerprint in discovered_fingerprints:
+            continue
+        if link in seen_links:
+            seen_links.add(fingerprint)
+            logger.info("Migrated previously seen URL to fingerprint: %s", fingerprint)
+            continue
         if (
-            link not in seen_links
-            and link not in discovered_links
-            and any(keyword in title for keyword in keywords)
+            any(keyword in title for keyword in keywords)
             and not any(keyword in title for keyword in exclude_keywords)
         ):
             matches.append(item)
-            discovered_links.add(link)
+            discovered_fingerprints.add(fingerprint)
     return matches
 
 
@@ -187,7 +271,10 @@ def send_whatsapp_alert(
                     "type": "body",
                     "parameters": [
                         {"type": "text", "text": alert["source"][:50]},
-                        {"type": "text", "text": alert["title"][:100]},
+                        {
+                            "type": "text",
+                            "text": alert.get("display_title", alert["title"])[:100],
+                        },
                         {"type": "text", "text": alert["link"]},
                     ],
                 }
@@ -237,8 +324,8 @@ def send_alerts(alerts: list[dict[str, str]]) -> set[str]:
             if not send_whatsapp_alert(phone_id, access_token, recipient, alert):
                 sent_to_all_recipients = False
         if sent_to_all_recipients:
-            successful_links.add(alert["link"])
-            logger.info("Sent alert to all configured recipients: %s", alert["title"])
+            successful_links.add(alert["fingerprint"])
+            logger.info("Sent alert to all configured recipients: %s", alert["display_title"])
     return successful_links
 
 
@@ -246,18 +333,29 @@ def main() -> int:
     try:
         config = load_config()
         seen_links = load_seen_links()
+        original_seen_links = seen_links.copy()
         matches = find_new_matches(config, seen_links)
-        logger.info("Found %d new keyword-matching links", len(matches))
+        logger.info("Found %d new keyword-matching fingerprints", len(matches))
 
-        alerts = matches[:MAX_ALERTS_PER_RUN]
-        if len(matches) > len(alerts):
+        if not original_seen_links and matches:
+            seen_links.update(item["fingerprint"] for item in matches)
+            save_seen_links(seen_links)
             logger.info(
-                "Capping this run at %d alerts; remaining matches will be retried later",
-                MAX_ALERTS_PER_RUN,
+                "Initialized the baseline with %d existing fingerprints; no alerts sent",
+                len(matches),
             )
+            return 0
 
-        if alerts:
-            successful_links = send_alerts(alerts)
+        if seen_links != original_seen_links:
+            save_seen_links(seen_links)
+
+        if matches:
+            for alert in matches:
+                issue_date = alert.get("issue_date", "").strip()
+                alert["display_title"] = (
+                    f"[{issue_date}] {alert['title']}" if issue_date else alert["title"]
+                )
+            successful_links = send_alerts(matches)
             seen_links.update(successful_links)
             if successful_links:
                 save_seen_links(seen_links)

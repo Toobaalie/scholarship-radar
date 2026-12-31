@@ -9,8 +9,9 @@ Scholarship Radar checks scholarship and opportunity sources on a schedule, filt
 - Logs and skips individual sources that fail, continuing with the remaining feeds and pages.
 - Matches titles against case-insensitive keywords.
 - Excludes titles matching any configured `exclude_keywords`, case-insensitively.
-- Avoids repeat notifications by tracking matching URLs in `seen_links.json`.
-- Sends a maximum of five alerts per run to limit notification bursts.
+- Tracks notices by normalized title and issue date when a table date is available, otherwise by title and URL.
+- Avoids repeat notifications by tracking fingerprints in `seen_links.json`.
+- Sends an alert for every new matching fingerprint; title and notice issue date identify dated notices.
 - Supports multiple WhatsApp recipients supplied as a comma-separated secret.
 
 ## Project layout
@@ -95,7 +96,7 @@ python main.py
 ## Operational notes
 
 - Only titles containing a configured keyword are considered.
-- A maximum of five matching links are attempted per run. A URL is recorded as seen only after the alert succeeds for every configured recipient; failed and over-cap links can be retried later.
+- On the first run with an empty `seen_links.json`, current keyword-matching fingerprints are saved as a baseline without sending alerts. Later, every new matching fingerprint is alerted, with `[Issue Date] Title` shown for dated notices; it is recorded only after the alert succeeds for every configured recipient.
 - `exclude_keywords` suppresses a title if it contains any configured exclusion, regardless of letter case.
 - HTTP requests use a 15-second timeout and keep TLS certificate verification enabled. Retrieval errors are logged and cause the run to fail. WhatsApp API errors are logged; failed links are not marked seen and can be retried.
 - Scheduled workflows use UTC (the dashboard presents its schedule choices in PKT) and can start later than scheduled during periods of high GitHub Actions load.
