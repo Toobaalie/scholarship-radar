@@ -6,6 +6,7 @@ Scholarship Radar checks scholarship and opportunity sources on a schedule, filt
 
 - Reads up to the latest 15 entries from each configured RSS feed.
 - Scrapes links from configured webpages using a browser-style User-Agent.
+- Logs and skips individual sources that fail, continuing with the remaining feeds and pages.
 - Matches titles against case-insensitive keywords.
 - Excludes titles matching any configured `exclude_keywords`, case-insensitively.
 - Avoids repeat notifications by tracking matching URLs in `seen_links.json`.

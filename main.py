@@ -132,9 +132,25 @@ def find_new_matches(
 ) -> list[dict[str, str]]:
     items = []
     for feed in config["rss_feeds"]:
-        items.extend(read_rss_feed(feed))
+        try:
+            items.extend(read_rss_feed(feed))
+        except Exception as exc:
+            logger.warning(
+                "Skipping RSS feed %s after an error: %s",
+                feed.get("name", "<unnamed>"),
+                exc,
+                exc_info=True,
+            )
     for page in config["web_pages"]:
-        items.extend(scrape_web_page(page))
+        try:
+            items.extend(scrape_web_page(page))
+        except Exception as exc:
+            logger.warning(
+                "Skipping webpage %s after an error: %s",
+                page.get("name", "<unnamed>"),
+                exc,
+                exc_info=True,
+            )
 
     keywords = [keyword.casefold() for keyword in config["keywords"]]
     exclude_keywords = [
