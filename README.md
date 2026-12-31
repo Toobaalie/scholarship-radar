@@ -41,9 +41,9 @@ In the Meta developer dashboard, create or configure a WhatsApp Business app and
 
 - The **Phone Number ID** for the sending WhatsApp business number.
 - A valid **access token** with permission to send WhatsApp messages.
-- An approved WhatsApp message template named `scholarship_alert`, in English (`en`), with exactly three body placeholders in this order:
-  1. Opportunity title
-  2. Source name
+- An approved WhatsApp message template named `jaspers_market_order_confirmation_v1`, in English (`en_US`), with exactly three body placeholders in this order:
+  1. Source name
+  2. Opportunity title
   3. Opportunity URL
 
 The recipient numbers must be eligible to receive messages from your WhatsApp business account. Meta's setup and messaging policies apply.
@@ -85,6 +85,6 @@ python main.py
 - Only titles containing a configured keyword are considered.
 - A maximum of five matching links are sent per run. All matching links found in that run are recorded as seen, including links beyond the send cap.
 - `exclude_keywords` suppresses a title if it contains any configured exclusion, regardless of letter case.
-- Requests use a 20-second timeout. Retrieval or API errors are logged and cause the run to fail.
+- HTTP requests use a 15-second timeout and keep TLS certificate verification enabled. Retrieval errors are logged and cause the run to fail. WhatsApp API errors are logged; failed links are not marked seen and can be retried.
 - Scheduled workflows use UTC and can start later than their scheduled time during periods of high GitHub Actions load.
 - Make sure you are permitted to scrape each source, and check its terms of service and rate limits before adding it.

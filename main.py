@@ -15,12 +15,9 @@ ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 SEEN_LINKS_PATH = ROOT / "seen_links.json"
 WHATSAPP_API_URL = "https://graph.facebook.com/v21.0/{phone_id}/messages"
-REQUEST_TIMEOUT = 20
 MAX_ALERTS_PER_RUN = 5
-USER_AGENT = (
-    "Mozilla/5.0 (compatible; ScholarshipRadar/1.0; "
-    "+https://github.com/)"
-)
+REQUEST_TIMEOUT = 15
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -93,7 +90,7 @@ def read_rss_feed(feed: dict[str, str]) -> list[dict[str, str]]:
         timeout=REQUEST_TIMEOUT,
     )
     response.raise_for_status()
-    parsed_feed = feedparser.parse(response.content)
+    parsed_feed = feedparser.parse(response.text)
     if parsed_feed.bozo:
         logger.warning("Feed %s was parsed with a warning: %s", name, parsed_feed.bozo_exception)
 
@@ -159,41 +156,51 @@ def find_new_matches(
     return matches
 
 
-def send_whatsapp_template(
+def send_whatsapp_alert(
     phone_id: str, access_token: str, recipient: str, alert: dict[str, str]
-) -> None:
+) -> bool:
     payload = {
         "messaging_product": "whatsapp",
         "to": recipient,
         "type": "template",
         "template": {
-            "name": "scholarship_alert",
-            "language": {"code": "en"},
+            "name": "jaspers_market_order_confirmation_v1",
+            "language": {"code": "en_US"},
             "components": [
                 {
                     "type": "body",
                     "parameters": [
-                        {"type": "text", "text": alert["title"][:100]},
                         {"type": "text", "text": alert["source"][:50]},
+                        {"type": "text", "text": alert["title"][:100]},
                         {"type": "text", "text": alert["link"]},
                     ],
                 }
             ],
         },
     }
-    response = requests.post(
-        WHATSAPP_API_URL.format(phone_id=phone_id),
-        headers={"Authorization": f"Bearer {access_token}"},
-        json=payload,
-        timeout=REQUEST_TIMEOUT,
-    )
-    if not response.ok:
-        raise RuntimeError(
-            f"WhatsApp API returned HTTP {response.status_code}: {response.text[:500]}"
+    try:
+        response = requests.post(
+            WHATSAPP_API_URL.format(phone_id=phone_id),
+            headers={"Authorization": f"Bearer {access_token}"},
+            json=payload,
+            timeout=REQUEST_TIMEOUT,
         )
+    except requests.RequestException:
+        logger.exception("WhatsApp API request failed for alert %s", alert["link"])
+        return False
+
+    if response.status_code != 200:
+        logger.error(
+            "WhatsApp API rejected alert %s: HTTP %s; response body: %s",
+            alert["link"],
+            response.status_code,
+            response.text,
+        )
+        return False
+    return True
 
 
-def send_alerts(alerts: list[dict[str, str]]) -> None:
+def send_alerts(alerts: list[dict[str, str]]) -> set[str]:
     phone_id = os.getenv("META_PHONE_ID", "").strip()
     access_token = os.getenv("META_ACCESS_TOKEN", "").strip()
     recipients = [
@@ -207,20 +214,16 @@ def send_alerts(alerts: list[dict[str, str]]) -> None:
             "WHATSAPP_RECIPIENTS number to send alerts"
         )
 
-    failures = []
+    successful_links = set()
     for alert in alerts:
+        sent_to_all_recipients = True
         for recipient in recipients:
-            try:
-                send_whatsapp_template(phone_id, access_token, recipient, alert)
-                logger.info("Sent alert to a configured recipient: %s", alert["title"])
-            except requests.RequestException as exc:
-                failures.append(f"{alert['link']}: {exc}")
-                logger.error("Failed to send alert for %s: %s", alert["link"], exc)
-            except RuntimeError as exc:
-                failures.append(f"{alert['link']}: {exc}")
-                logger.error("Failed to send alert for %s: %s", alert["link"], exc)
-    if failures:
-        raise RuntimeError(f"{len(failures)} WhatsApp message(s) failed")
+            if not send_whatsapp_alert(phone_id, access_token, recipient, alert):
+                sent_to_all_recipients = False
+        if sent_to_all_recipients:
+            successful_links.add(alert["link"])
+            logger.info("Sent alert to all configured recipients: %s", alert["title"])
+    return successful_links
 
 
 def main() -> int:
@@ -230,18 +233,18 @@ def main() -> int:
         matches = find_new_matches(config, seen_links)
         logger.info("Found %d new keyword-matching links", len(matches))
 
-        # All matching links are recorded, even when only a few can be alerted.
-        seen_links.update(item["link"] for item in matches)
-        save_seen_links(seen_links)
         alerts = matches[:MAX_ALERTS_PER_RUN]
         if len(matches) > len(alerts):
             logger.info(
-                "Capping this run at %d alerts; remaining matches will be marked seen",
+                "Capping this run at %d alerts; remaining matches will be retried later",
                 MAX_ALERTS_PER_RUN,
             )
 
         if alerts:
-            send_alerts(alerts)
+            successful_links = send_alerts(alerts)
+            seen_links.update(successful_links)
+            if successful_links:
+                save_seen_links(seen_links)
         else:
             logger.info("No new matching links to alert")
 

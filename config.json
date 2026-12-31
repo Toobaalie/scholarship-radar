@@ -44,49 +44,49 @@
   "rss_feeds": [
     {
       "name": "Opportunities Corners",
-      "url": "https://opportunitiescorners.com"
+      "url": "https://opportunitiescorners.com/feed/"
     },
     {
       "name": "Youth Opportunities Hub",
-      "url": "https://youthopportunitieshub.com"
+      "url": "https://youthopportunitieshub.com/feed/"
     },
     {
       "name": "Google Open Source (GSoC)",
-      "url": "https://googleblog.com"
+      "url": "https://opensource.googleblog.com/feeds/posts/default"
     },
     {
       "name": "Linux Foundation (LFX)",
-      "url": "https://linuxfoundation.org"
+      "url": "https://www.linuxfoundation.org/blog/rss.xml"
     },
     {
       "name": "We Work Remotely (Dev)",
-      "url": "https://weworkremotely.com"
+      "url": "https://weworkremotely.com/categories/remote-programming-jobs.rss"
     },
     {
       "name": "Remotive (Software Dev)",
-      "url": "https://remotive.com"
+      "url": "https://remotive.com/remote-jobs/software-dev/feed"
     }
   ],
   "web_pages": [
     {
       "name": "NED Student Affairs (CSA)",
-      "url": "https://neduet.edu.pk",
-      "base_url": "https://neduet.edu.pk"
+      "url": "https://www.neduet.edu.pk/students_affairs",
+      "base_url": "https://www.neduet.edu.pk"
     },
     {
       "name": "NED Scholarships Portal",
-      "url": "https://neduet.edu.pk",
-      "base_url": "https://neduet.edu.pk"
+      "url": "https://www.neduet.edu.pk/scholarships-NED",
+      "base_url": "https://www.neduet.edu.pk"
     },
     {
       "name": "SEEF Sindh Scholarship",
-      "url": "https://sindh.gov.pk",
-      "base_url": "https://sindh.gov.pk"
+      "url": "https://seef.sindh.gov.pk/",
+      "base_url": "https://seef.sindh.gov.pk"
     },
     {
       "name": "PM Youth Laptop Scheme",
-      "url": "https://pmyp.gov.pk",
-      "base_url": "https://pmyp.gov.pk"
+      "url": "https://laptop.pmyp.gov.pk/",
+      "base_url": "https://laptop.pmyp.gov.pk"
     }
   ]
 }
