@@ -7,7 +7,6 @@
     "junior",
     "entry level",
     "graduate",
-    "trainee",
     "python",
     "developer",
     "software engineer",
@@ -41,32 +40,7 @@
     "u.s. citizens only",
     "security clearance"
   ],
-  "rss_feeds": [
-    {
-      "name": "Opportunities Corners",
-      "url": "https://opportunitiescorners.com/feed/"
-    },
-    {
-      "name": "Youth Opportunities Hub",
-      "url": "https://youthopportunitieshub.com/feed/"
-    },
-    {
-      "name": "Google Open Source (GSoC)",
-      "url": "https://opensource.googleblog.com/feeds/posts/default"
-    },
-    {
-      "name": "Linux Foundation (LFX)",
-      "url": "https://www.linuxfoundation.org/blog/rss.xml"
-    },
-    {
-      "name": "We Work Remotely (Dev)",
-      "url": "https://weworkremotely.com/categories/remote-programming-jobs.rss"
-    },
-    {
-      "name": "RemoteOK (Dev)",
-      "url": "https://remoteok.com/remote-dev-jobs.rss"
-    }
-  ],
+  "rss_feeds": [],
   "web_pages": [
     {
       "name": "NED Student Affairs (CSA)",
