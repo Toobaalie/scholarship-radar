@@ -13,14 +13,6 @@
     "frontend",
     "backend",
     "full stack",
-    "ai",
-    "machine learning",
-    "lfx",
-    "linux foundation",
-    "google summer of code",
-    "gsoc",
-    "outreachy",
-    "mlh",
     "summer of bitcoin",
     "seef",
     "endowment",
@@ -61,6 +53,11 @@
       "name": "PM Youth Laptop Scheme",
       "url": "https://laptop.pmyp.gov.pk/",
       "base_url": "https://laptop.pmyp.gov.pk"
+    },
+    {
+      "name": "NED CSA Notices",
+      "url": "https://pl.neduet.edu.pk/notices/CSA_Notices.jsp",
+      "base_url": "https://neduet.edu.pk"
     }
   ]
 }
